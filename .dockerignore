@@ -1,0 +1,17 @@
+# Never ship secrets or local environments in the image
+**/.env
+**/.env.*
+**/.venv
+**/venv
+
+# Not needed at runtime
+.git
+.github
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/tests
+sample-site
+docs
+**/node_modules
+*.md

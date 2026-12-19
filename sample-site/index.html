@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brewline Coffee — Small-batch coffee roasters</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- zLens tracking snippet (exactly what a website owner pastes) -->
+  <script defer src="https://ZLENS_HOST/zlens.js" data-site-id="ZLENS_TRACKING_ID"></script>
+</head>
+<body>
+  <div class="demo-banner">Demo website for testing zLens analytics · Brewline Coffee is a fictional business</div>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">Brew<span>line</span></a>
+      <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="menu.html">Menu</a></li>
+        <li><a href="blog.html">Journal</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Small-batch coffee, roasted every Monday.</h1>
+        <p>Single-origin beans from farms we know by name, delivered fresh to your door within 48 hours of roasting.</p>
+        <p>
+          <a class="btn" href="menu.html" data-zlens-event="hero_shop_click">Shop the menu</a>
+          <a class="btn secondary" href="blog.html">Read our brewing guide</a>
+        </p>
+      </div>
+      <div class="hero-art" role="img" aria-label="Coffee beans illustration"></div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Fresh weekly roasts</h3>
+        <p>We roast in small batches so every bag ships at peak flavour.</p>
+      </div>
+      <div class="card">
+        <h3>Direct trade</h3>
+        <p>We pay farmers above fair-trade prices and visit every partner farm.</p>
+      </div>
+      <div class="card">
+        <h3>Free delivery</h3>
+        <p>Free shipping on orders over ₹999 anywhere in India.</p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top: 32px;">
+      <h3>Get the weekly roast list</h3>
+      <form id="newsletter" data-zlens-event="newsletter_signup">
+        <label for="nl-email">Email</label>
+        <input id="nl-email" type="email" placeholder="you@example.com" required>
+        <button class="btn" type="submit">Subscribe</button>
+        <p class="notice" id="nl-ok">Thanks! (Demo only — nothing was sent or stored.)</p>
+      </form>
+    </section>
+  </main>
+
+  <footer><div class="inner"><span>© Brewline Coffee (fictional)</span><span>Analytics by zLens</span></div></footer>
+  <script>
+    // Demo form: show a message instead of submitting anywhere.
+    document.getElementById("newsletter").addEventListener("submit", function (e) {
+      e.preventDefault();
+      document.getElementById("nl-ok").style.display = "block";
+      this.reset();
+    });
+  </script>
+</body>
+</html>

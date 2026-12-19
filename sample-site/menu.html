@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu — Brewline Coffee</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://ZLENS_HOST/zlens.js" data-site-id="ZLENS_TRACKING_ID"></script>
+</head>
+<body>
+  <div class="demo-banner">Demo website for testing zLens analytics · Brewline Coffee is a fictional business</div>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">Brew<span>line</span></a>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="menu.html" aria-current="page">Menu</a></li>
+        <li><a href="blog.html">Journal</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h1>This week's roasts</h1>
+    <p style="color: var(--muted);">250 g bags, whole bean or ground to order.</p>
+    <section class="grid">
+      <div class="card">
+        <h3>Chikmagalur Estate</h3>
+        <p>Chocolate, toasted almond, a hint of orange. Medium roast.</p>
+        <p class="price">₹549</p>
+        <button class="btn" data-zlens-event="add_to_cart">Add to cart</button>
+      </div>
+      <div class="card">
+        <h3>Ethiopia Yirgacheffe</h3>
+        <p>Jasmine, bergamot and lemon. Light roast, great as pour-over.</p>
+        <p class="price">₹749</p>
+        <button class="btn" data-zlens-event="add_to_cart">Add to cart</button>
+      </div>
+      <div class="card">
+        <h3>Monsoon Malabar</h3>
+        <p>Earthy, spicy, very low acidity. Dark roast for espresso.</p>
+        <p class="price">₹599</p>
+        <button class="btn" data-zlens-event="add_to_cart">Add to cart</button>
+      </div>
+      <div class="card">
+        <h3>Decaf Colombia</h3>
+        <p>Caramel and red apple, Swiss-water decaffeinated.</p>
+        <p class="price">₹649</p>
+        <button class="btn" data-zlens-event="add_to_cart">Add to cart</button>
+      </div>
+    </section>
+    <p style="margin-top: 32px;">
+      <button class="btn" id="checkout" data-zlens-event="checkout_click">Go to checkout</button>
+      <span id="checkout-msg" style="display:none; margin-left: 12px; color: var(--muted);">Demo store — no real orders are taken.</span>
+    </p>
+  </main>
+
+  <footer><div class="inner"><span>© Brewline Coffee (fictional)</span><span>Analytics by zLens</span></div></footer>
+  <script>
+    document.getElementById("checkout").addEventListener("click", function () {
+      document.getElementById("checkout-msg").style.display = "inline";
+    });
+  </script>
+</body>
+</html>

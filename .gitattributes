@@ -1,0 +1,6 @@
+# Store text files with LF line endings (Docker/Linux friendly)
+* text=auto eol=lf
+*.mmdb binary
+*.png binary
+*.jpg binary
+*.ico binary

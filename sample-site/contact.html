@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact — Brewline Coffee</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://ZLENS_HOST/zlens.js" data-site-id="ZLENS_TRACKING_ID"></script>
+</head>
+<body>
+  <div class="demo-banner">Demo website for testing zLens analytics · Brewline Coffee is a fictional business</div>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">Brew<span>line</span></a>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="menu.html">Menu</a></li>
+        <li><a href="blog.html">Journal</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html" aria-current="page">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Contact us</h1>
+    <p style="color: var(--muted);">Wholesale, subscriptions or a question about brewing — we reply within a day.</p>
+    <!-- zLens records only the event name "contact_submit"; it never reads the field values. -->
+    <form id="contact" data-zlens-event="contact_submit">
+      <div><label for="name">Name</label><input id="name" required></div>
+      <div><label for="email">Email</label><input id="email" type="email" required></div>
+      <div>
+        <label for="topic">Topic</label>
+        <select id="topic"><option>General</option><option>Wholesale</option><option>Subscription</option></select>
+      </div>
+      <div><label for="msg">Message</label><textarea id="msg" rows="4"></textarea></div>
+      <button class="btn" type="submit">Send message</button>
+      <p class="notice" id="contact-ok">Thanks! (Demo only — nothing was sent or stored.)</p>
+    </form>
+  </main>
+
+  <footer><div class="inner"><span>© Brewline Coffee (fictional)</span><span>Analytics by zLens</span></div></footer>
+  <script>
+    document.getElementById("contact").addEventListener("submit", function (e) {
+      e.preventDefault();
+      document.getElementById("contact-ok").style.display = "block";
+      this.reset();
+    });
+  </script>
+</body>
+</html>
