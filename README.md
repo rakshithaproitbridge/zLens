@@ -62,10 +62,40 @@ data.
 |---|---|
 | Scroll depth tracking | ✅ Per page (average) plus the share of views reaching 25 / 50 / 75 / 100% |
 | Custom events (button clicks, form submits) | ✅ `data-zlens-event="name"` (no code needed) or `zlens.track("name", props)` |
-| Simple funnels | ⏳ Not implemented. See [Future work](#future-work) |
+| Simple funnels | ✅ Session-based conversion funnel: website visit → `add_to_cart` → `checkout_click` (see [Conversion funnel](#conversion-funnel)) |
 | AI insights | ⏳ Not implemented. See [Future work](#future-work) |
 | Click heatmaps | ❌ Not implemented (design notes below) |
 | Session recordings / replay | ❌ Not implemented (design notes below) |
+
+### Conversion funnel
+
+The **Conversion funnel** panel at the bottom of each website's dashboard shows how many
+visits go on to take two actions, in order:
+
+| Step | What is counted |
+|---|---|
+| 1. **Visited the site** | Sessions that **started** in the selected date range. These are the same sessions as the *Sessions* KPI card |
+| 2. **`add_to_cart`** | Of those sessions, the ones that then recorded an `add_to_cart` custom event |
+| 3. **`checkout_click`** | Of those, the ones that recorded `checkout_click` **after** `add_to_cart` |
+
+For each step the panel shows:
+- the number of sessions that reached it
+- the conversion from the previous step
+- the drop-off, as a count and a percentage
+- the overall conversion from the first step to the last
+
+How it is counted:
+- **Session-based and ordered.** A step counts only if the previous step happened
+  **earlier in the same session**. A session with three `add_to_cart` events counts
+  once. A checkout before adding to cart, or in a different session, doesn't count.
+- **Same rules as the rest of the dashboard.** It is scoped to the selected website, and
+  ownership is checked on the server, so other users' websites return 404. It also
+  follows the date range and the viewer's timezone.
+- **`checkout_click` is a click on a checkout button, not a confirmed purchase.** zLens
+  does not receive payment or order data.
+
+The API also accepts other ordered event steps, up to four:
+`/api/sites/{id}/stats/funnel?steps=signup,first_project`.
 
 ### Additional product features
 - KPI cards show the change vs the **previous period**. Click a card to plot that metric.
@@ -159,6 +189,7 @@ half-open UTC window `[from 00:00, to + 1 day 00:00)`.
 | **Device / browser / OS / country** | From the session's first page view. A country that can't be determined is shown as **Unknown**, never guessed |
 | **Scroll depth** | Deepest point scrolled per page view, as a % of the page |
 | **Previous period** | The same number of days immediately before the selected range |
+| **Funnel step** | Sessions (started in the range) that performed this step after the previous one, within the same session. Each session counts at most once per step. Order is by the time the server received the events |
 
 ---
 
@@ -181,7 +212,7 @@ backend/
     deps.py            current user + get_owned_site (tenant isolation)
     models/            users, sites, visit_sessions, events
     routers/           auth, sites, collect, stats, health
-    services/          enrichment (geo/UA/source/bots), ingest, stats SQL, demo data
+    services/          enrichment (geo/UA/source/bots), ingest, stats SQL, funnel, demo data
   alembic/             database migrations
   data/                DB-IP Lite country database
   tests/               pytest suite (SQLite + PostgreSQL)
@@ -224,11 +255,11 @@ To serve the built dashboard from FastAPI instead, run `npm run build`; FastAPI 
 
 ```bash
 cd backend
-pytest                            # 174 tests (155 without a test database, 19 skipped)
+pytest                            # 204 tests (184 without a test database, 20 skipped)
 ```
 
 - Most tests use an in-memory SQLite database.
-- The 19 PostgreSQL tests (timezones, `generate_series`, `ON CONFLICT`, demo data) run when
+- The 20 PostgreSQL tests (timezones, `generate_series`, `ON CONFLICT`, demo data, funnel) run when
   `backend/.env.test` sets a `TEST_DATABASE_URL` (see `.env.test.example`).
 - For safety, they **refuse to run** unless the database name ends with `_test` and differs
   from the application database. They create and drop their own tables.
@@ -240,6 +271,8 @@ The suite covers:
 - bot filtering, rate limits, User-Agent and source classification
 - every metric on hand-made data with known answers (bounce, visitors vs sessions,
   time-on-page cap, timezone day shifts, empty days)
+- the conversion funnel: step order, repeated events, missing steps, wrong order, steps
+  split across sessions, date range, and website isolation
 - dashboard serving and path traversal
 - the demo generator never touching real sites
 
@@ -297,9 +330,8 @@ Pushing to `main` redeploys both automatically.
 
 ## Future work
 
-- **Funnels:** an ordered list of steps (page views or custom events). Count the sessions
-  that complete each step in order, and show the drop-off between steps. Events are
-  already stored in order per session, so this is a query plus a small UI.
+- **Funnel editor:** choose funnel steps (including page-view steps) in the dashboard. Today
+  the panel shows the default funnel, and custom steps are available through the API.
 - **AI insights:** send only **aggregated** numbers (KPIs, deltas, top sources and pages)
   to an LLM with an instruction not to invent figures. Return a plain-English summary and
   suggestions. API key from an environment variable; the panel shows "unavailable" when
