@@ -1,14 +1,26 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession
 from app.models import User
+from app.routers.collect import client_ip
 from app.schemas.auth import LoginRequest, SignupRequest, UserOut
+from app.services.ingest import RateLimiter
 from app.services.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+# Slows down password guessing and mass sign-ups: 10 attempts per minute per IP.
+auth_rate_limiter = RateLimiter(limit=10, window_seconds=60)
+
+
+def limit_auth_attempts(request: Request) -> None:
+    if not auth_rate_limiter.allow(client_ip(request) or "unknown"):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Please wait a minute and try again."
+        )
 
 
 def _set_login_cookie(response: Response, user: User) -> None:
@@ -24,7 +36,12 @@ def _set_login_cookie(response: Response, user: User) -> None:
     )
 
 
-@router.post("/signup", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/signup",
+    response_model=UserOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_auth_attempts)],
+)
 def signup(body: SignupRequest, response: Response, db: DbSession) -> User:
     user = User(email=body.email, password_hash=hash_password(body.password))
     db.add(user)
@@ -37,7 +54,7 @@ def signup(body: SignupRequest, response: Response, db: DbSession) -> User:
     return user
 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login", response_model=UserOut, dependencies=[Depends(limit_auth_attempts)])
 def login(body: LoginRequest, response: Response, db: DbSession) -> User:
     user = db.scalar(select(User).where(User.email == body.email))
     if not verify_password(body.password, user.password_hash if user else None):

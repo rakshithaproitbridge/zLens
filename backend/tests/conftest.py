@@ -12,6 +12,7 @@ os.environ["REVIEWER_EMAIL"] = ""
 os.environ["REVIEWER_PASSWORD"] = ""
 
 from collections.abc import Iterator  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -24,6 +25,8 @@ from app.config import get_settings  # noqa: E402
 from app.db import get_db  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base  # noqa: E402
+from app.routers.auth import auth_rate_limiter  # noqa: E402
+from app.routers.sites import demo_rate_limiter  # noqa: E402
 
 get_settings.cache_clear()
 
@@ -45,9 +48,21 @@ def session_factory(monkeypatch: pytest.MonkeyPatch) -> Iterator[sessionmaker[Se
     engine.dispose()
 
 
+NO_FRONTEND = Path(__file__).parent / "_no_frontend_build"
+
+
+@pytest.fixture(autouse=True)
+def _reset_auth_limiter():
+    auth_rate_limiter.clear()
+    demo_rate_limiter.clear()
+    yield
+    auth_rate_limiter.clear()
+    demo_rate_limiter.clear()
+
+
 @pytest.fixture()
 def app(session_factory: sessionmaker[Session]):
-    application = create_app()
+    application = create_app(frontend_dist=NO_FRONTEND)
 
     def _get_db() -> Iterator[Session]:
         with session_factory() as s:

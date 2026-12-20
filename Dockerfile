@@ -1,8 +1,18 @@
 # zLens production image (Render, Docker runtime).
 #
-# The React dashboard build stage is added in the next phase; for now the image
-# serves the API, the tracking SDK (/zlens.js) and the API docs (/docs).
+# Stage 1 builds the React dashboard with Node; stage 2 is the Python runtime that serves
+# the API, the tracking SDK (/zlens.js) and the built dashboard from the same origin.
 
+# ---------------------------------------------------------------- stage 1: dashboard
+FROM node:24-slim AS dashboard
+WORKDIR /frontend
+# Install exact locked dependency versions first (cached unless package files change).
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# ---------------------------------------------------------------- stage 2: API runtime
 FROM python:3.14-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -18,6 +28,8 @@ RUN pip install -r backend/requirements.txt
 
 COPY backend/ backend/
 COPY sdk/ sdk/
+# Only the compiled dashboard is copied in (no Node, no node_modules in the final image).
+COPY --from=dashboard /frontend/dist frontend/dist
 
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 zlens && chown -R zlens /app

@@ -1,15 +1,20 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession, OwnedSite
 from app.models import Site, VisitSession
 from app.schemas.site import SiteCreate, SiteOut, SiteUpdate
+from app.services.demo import create_or_refresh_demo_site
+from app.services.ingest import RateLimiter
 from app.services.sites import build_snippet, generate_tracking_id
 
 router = APIRouter(prefix="/api/sites", tags=["sites"])
+
+# Generating demo data writes thousands of rows; allow a few regenerations per minute per user.
+demo_rate_limiter = RateLimiter(limit=3, window_seconds=60)
 
 
 def _base_url(request: Request) -> str:
@@ -65,6 +70,16 @@ def create_site(body: SiteCreate, request: Request, user: CurrentUser, db: DbSes
     db.add(site)
     db.commit()
     return _to_out(site, None, _base_url(request))
+
+
+@router.post("/demo", response_model=SiteOut)
+def create_demo_site(request: Request, user: CurrentUser, db: DbSession) -> SiteOut:
+    """Create (or regenerate) this user's "Demo (simulated data)" site with 30 days of
+    generated traffic. Only the user's own demo site is touched; real sites never are."""
+    if not demo_rate_limiter.allow(str(user.id)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Please wait a minute before regenerating demo data.")
+    site = create_or_refresh_demo_site(db, user)
+    return _to_out(site, _last_event_at(db, site), _base_url(request))
 
 
 @router.get("/{site_id}", response_model=SiteOut)

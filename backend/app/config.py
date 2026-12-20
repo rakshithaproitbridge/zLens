@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = BACKEND_DIR.parent
 SDK_PATH = REPO_DIR / "sdk" / "zlens.js"
+FRONTEND_DIST = REPO_DIR / "frontend" / "dist"  # built React dashboard (npm run build)
 
 
 class Settings(BaseSettings):

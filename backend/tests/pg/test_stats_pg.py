@@ -106,6 +106,22 @@ def test_timezone_moves_event_to_the_local_day(pg_client, pg_factory, site):
     assert [(p["bucket"][:10], p["pageviews"]) for p in daily] == [("2026-12-10", 0), ("2026-12-11", 1)]
 
 
+def test_sloppy_timezone_input_is_normalised_on_every_endpoint(pg_client, pg_factory, site):
+    """Regression for the Swagger report: ' asia/kolkata ' must behave like 'Asia/Kolkata'."""
+    add_session(pg_factory, site, "s1", "v1", D(2026, 12, 10, 20, 0))  # 11 Dec 01:30 IST
+    add_event(pg_factory, site, "pageview", D(2026, 12, 10, 20, 0), pv=uuid.uuid4())
+    for tz in ("Asia/Kolkata", " asia/kolkata ", '"Asia/Kolkata"', "UTC"):
+        q = f"from=2026-12-11&to=2026-12-11&tz={tz}"
+        for endpoint, extra in (("summary", ""), ("timeseries", ""), ("breakdown", "&dimension=source"),
+                                ("pages", ""), ("scroll", ""), ("events", "")):
+            r = pg_client.get(f"/api/sites/{site}/stats/{endpoint}?{q}{extra}")
+            assert r.status_code == 200, (tz, endpoint, r.text)
+        summary = get(pg_client, site, "summary", q)
+        expected_tz = "UTC" if tz == "UTC" else "Asia/Kolkata"
+        assert summary["range"]["tz"] == expected_tz
+        assert summary["current"]["sessions"] == (0 if tz == "UTC" else 1)
+
+
 def test_hourly_buckets_use_local_hours(pg_client, pg_factory, site):
     add_session(pg_factory, site, "s1", "v1", D(2026, 12, 10, 20, 0))  # 01:30 IST
     points = get(pg_client, site, "timeseries", "from=2026-12-11&to=2026-12-11&tz=Asia/Kolkata")["points"]
@@ -228,6 +244,29 @@ def test_tenant_isolation_on_postgres(pg_app, pg_factory):
         add_session(pg_factory, uuid.UUID(site_id), "s1", "v1", D(2026, 12, 3))
         assert bob.get(f"/api/sites/{site_id}/stats/summary?{WEEK}").status_code == 404
         assert alice.get(f"/api/sites/{site_id}/stats/summary?{WEEK}").json()["current"]["sessions"] == 1
+
+
+def test_demo_site_on_postgres_feeds_every_stats_endpoint(pg_client, site, monkeypatch):
+    import random
+    import time
+
+    from app.services import demo as demo_module
+
+    monkeypatch.setattr(demo_module, "_make_rng", lambda: random.Random(42))
+    before = get(pg_client, site, "summary", "tz=UTC")  # the real site
+    started = time.monotonic()
+    demo = pg_client.post("/api/sites/demo")
+    assert demo.status_code == 200, demo.text
+    assert time.monotonic() - started < 30  # must be fast enough for a button click on Neon
+    did = demo.json()["id"]
+    q = "tz=Asia/Kolkata&range=30d"
+    s = get(pg_client, did, "summary", "tz=Asia/Kolkata")["current"]
+    assert s["sessions"] > 50 and s["pageviews"] > s["sessions"] and 20 < s["bounce_rate"] < 65
+    assert s["avg_time_on_page_s"] and s["avg_time_on_page_s"] > 5
+    assert get(pg_client, did, "breakdown", q + "&dimension=source")["rows"]
+    assert get(pg_client, did, "events", q)["rows"]
+    assert get(pg_client, did, "scroll", q)["pageviews_measured"] > 0
+    assert get(pg_client, site, "summary", "tz=UTC") == before  # real site unaffected
 
 
 def test_collect_then_stats_end_to_end(pg_client, site):

@@ -83,7 +83,7 @@ def pg_factory(pg_engine: Engine) -> Iterator[sessionmaker[Session]]:
 
 @pytest.fixture()
 def pg_app(pg_factory: sessionmaker[Session]):
-    application = create_app()
+    application = create_app(frontend_dist=BACKEND_DIR / "tests" / "_no_frontend_build")
 
     def _get_db() -> Iterator[Session]:
         with pg_factory() as s:

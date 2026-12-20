@@ -1,8 +1,8 @@
 """Dashboard statistics. Every route is scoped to a site the current user owns (OwnedSite)."""
-import re
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, available_timezones
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -22,7 +22,27 @@ from app.services.stats import BREAKDOWN_COLUMNS, Window
 router = APIRouter(prefix="/api/sites/{site_id}/stats", tags=["stats"])
 
 MAX_RANGE_DAYS = 366
-_TZ_RE = re.compile(r"^[A-Za-z0-9_+\-/]{1,64}$")
+_422 = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+@lru_cache(maxsize=1)
+def _timezones_by_lowercase() -> dict[str, str]:
+    """{'asia/kolkata': 'Asia/Kolkata', ...} built once from the official IANA list."""
+    return {name.lower(): name for name in available_timezones() | {"UTC"}}
+
+
+def normalise_timezone(raw: str) -> str:
+    """Return the canonical IANA name, forgiving stray spaces, quotes and letter case.
+
+    Timezone names are case-sensitive on Linux (production) but not on Windows,
+    so matching against the official list keeps behaviour identical everywhere.
+    Raises ValueError for anything that isn't a real timezone (e.g. 'IST').
+    """
+    cleaned = raw.strip().strip("\"'").strip()
+    canonical = _timezones_by_lowercase().get(cleaned.lower())
+    if canonical is None:
+        raise ValueError(cleaned)
+    return canonical
 
 
 def get_window(
@@ -33,21 +53,23 @@ def get_window(
 ) -> Window:
     """Validate the date-range query parameters shared by all stats endpoints."""
     try:
-        if not _TZ_RE.match(tz):
-            raise ValueError
-        zone = ZoneInfo(tz)
-    except (ValueError, ZoneInfoNotFoundError):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown timezone")
+        tz = normalise_timezone(tz)
+    except ValueError:
+        shown = tz.strip()[:64]
+        raise HTTPException(
+            _422, f"Unknown timezone '{shown}'. Use an IANA name such as Asia/Kolkata or UTC."
+        )
+    zone = ZoneInfo(tz)
 
     today = datetime.now(zone).date()
     to = to or today
     from_ = from_ or (to - timedelta(days=6))  # default: last 7 days
     if from_ > to:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "'from' must be on or before 'to'")
+        raise HTTPException(_422, "'from' must be on or before 'to'")
     if (to - from_).days + 1 > MAX_RANGE_DAYS:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Range is limited to {MAX_RANGE_DAYS} days")
+        raise HTTPException(_422, f"Range is limited to {MAX_RANGE_DAYS} days")
     if interval == "hour" and (to - from_).days + 1 > 7:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Hourly charts are limited to 7 days")
+        raise HTTPException(_422, "Hourly charts are limited to 7 days")
     return Window.build(from_, to, tz, interval)
 
 
