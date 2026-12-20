@@ -136,13 +136,21 @@ function rangeQuery(range: DateRange, extra: Record<string, string> = {}): strin
   return params.toString();
 }
 
-/** Shared options: keep showing the previous result while a new range loads, refresh every minute. */
+/**
+ * Shared options for every stats query; refreshes every minute.
+ *
+ * While a new date range or tab loads, the previous result stays on screen (dimmed) so the
+ * layout doesn't jump. That previous result is reused ONLY if it belongs to the same
+ * website: after switching sites, the panels show their loading state instead of the other
+ * site's numbers. (queryKey[1] is the site id, see the key below.)
+ */
 function statsQuery<T>(siteId: string, endpoint: string, range: DateRange, extra?: Record<string, string>) {
   return {
     queryKey: ["stats", siteId, endpoint, range.from, range.to, range.tz, extra ?? {}],
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       api<T>(`/api/sites/${siteId}/stats/${endpoint}?${rangeQuery(range, extra)}`, { signal }),
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
+      previousQuery?.queryKey[1] === siteId ? keepPreviousData(previousData) : undefined,
     refetchInterval: 60_000,
   };
 }

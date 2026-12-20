@@ -285,6 +285,15 @@ Pushing to `main` redeploys both automatically.
 - The rate limiter and the tracking-ID cache are in memory, which is fine for one
   instance. Several instances would need Redis.
 - **On Windows, flag emojis** appear as two-letter country codes.
+- **"Today" vs previous period:** the comparison uses the same number of whole days, so
+  *Today* (a partial day, up to now) is compared with *all of yesterday*. Early in the day
+  this can show misleadingly large drops, e.g. "▼ 70%" at 10 a.m. simply because the day
+  isn't over. Longer ranges such as 7 or 30 days are barely affected. A fairer comparison
+  would be "today so far" vs "yesterday up to the same time". The calculation is unchanged
+  for now and this is noted as a known limitation.
+- **The chart's visitor figure is a sum of daily visitors.** Someone who visits on two
+  different days is counted once per day there. The true number of unique visitors for the
+  whole range is the **Unique visitors** KPI card.
 
 ## Future work
 

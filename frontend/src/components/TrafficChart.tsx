@@ -31,6 +31,11 @@ export function TrafficChart({ data, metric, dimmed }: { data: Timeseries; metri
   const interval = data.range.interval;
   const points = data.points;
   const total = points.reduce((sum, p) => sum + p[metric], 0);
+  // Page views and sessions add up correctly across days. Daily unique visitors do NOT:
+  // someone visiting on Monday and Friday is one unique visitor but appears in both days.
+  // So for visitors the sum is labelled for what it is (the true unique count is the KPI card).
+  const totalLabel =
+    metric === "visitors" ? `sum of daily visitors ${formatNumber(total)}` : `total ${formatNumber(total)}`;
 
   function TooltipBox({ active, payload }: TooltipContentProps<number, string>) {
     if (!active || !payload?.length) return null;
@@ -52,7 +57,7 @@ export function TrafficChart({ data, metric, dimmed }: { data: Timeseries; metri
         <h2 className="text-sm font-semibold text-ink">
           {METRIC_LABEL[metric]}{" "}
           <span className="font-normal text-ink-2">
-            · {interval === "hour" ? "by hour" : "by day"} · total {formatNumber(total)}
+            · {interval === "hour" ? "by hour" : "by day"} · {totalLabel}
           </span>
         </h2>
         <button
@@ -87,7 +92,7 @@ export function TrafficChart({ data, metric, dimmed }: { data: Timeseries; metri
             </table>
           </div>
         ) : (
-          <div className="h-72" role="img" aria-label={`${METRIC_LABEL[metric]} over time, total ${total}`}>
+          <div className="h-72" role="img" aria-label={`${METRIC_LABEL[metric]} over time, ${totalLabel}`}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
                 <defs>
