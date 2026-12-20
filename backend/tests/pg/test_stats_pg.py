@@ -246,6 +246,25 @@ def test_tenant_isolation_on_postgres(pg_app, pg_factory):
         assert alice.get(f"/api/sites/{site_id}/stats/summary?{WEEK}").json()["current"]["sessions"] == 1
 
 
+def test_funnel_on_postgres_orders_events_within_sessions(pg_client, pg_factory, site):
+    t = D(2026, 12, 10, 20, 0)  # 11 Dec 01:30 in India
+    flows = {
+        "full": ["add_to_cart", "checkout_click"],
+        "cart-only": ["add_to_cart", "add_to_cart"],
+        "wrong-order": ["checkout_click", "add_to_cart"],
+        "visit-only": [],
+    }
+    for key, names in flows.items():
+        add_session(pg_factory, site, key, f"v-{key}", t)
+        for i, name in enumerate(names, start=1):
+            add_event(pg_factory, site, "custom", t + timedelta(seconds=i), session=key, visitor=f"v-{key}", name=name)
+    f = get(pg_client, site, "funnel", "from=2026-12-11&to=2026-12-11&tz=Asia/Kolkata")
+    assert [s["sessions"] for s in f["steps"]] == [4, 3, 1]
+    assert f["overall_conversion_pct"] == 25.0
+    # In UTC those sessions belong to 10 Dec, so 11 Dec (UTC) has nothing: the date filter applies.
+    assert get(pg_client, site, "funnel", "from=2026-12-11&to=2026-12-11&tz=UTC")["total_sessions"] == 0
+
+
 def test_demo_site_on_postgres_feeds_every_stats_endpoint(pg_client, site, monkeypatch):
     import random
     import time

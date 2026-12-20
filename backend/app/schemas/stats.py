@@ -85,3 +85,20 @@ class CustomEventRow(BaseModel):
 class CustomEventsOut(BaseModel):
     range: RangeOut
     rows: list[CustomEventRow]
+
+
+class FunnelStep(BaseModel):
+    name: str  # "visit" for the first step, otherwise the custom event name
+    label: str
+    sessions: int  # sessions that reached this step (in order, same session)
+    conversion_from_previous_pct: float | None  # None for the first step
+    dropoff_sessions: int
+    dropoff_pct: float | None
+
+
+class FunnelOut(BaseModel):
+    range: RangeOut
+    steps: list[FunnelStep]
+    total_sessions: int
+    completed_sessions: int
+    overall_conversion_pct: float | None  # first step -> final step; None if no sessions

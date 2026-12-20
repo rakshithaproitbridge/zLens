@@ -95,6 +95,23 @@ export interface Scroll {
   reached: { depth: number; pageviews: number; pct: number | null }[];
 }
 
+export interface FunnelStep {
+  name: string; // "visit" for the first step, otherwise the custom event name
+  label: string;
+  sessions: number;
+  conversion_from_previous_pct: number | null;
+  dropoff_sessions: number;
+  dropoff_pct: number | null;
+}
+
+export interface Funnel {
+  range: RangeInfo;
+  steps: FunnelStep[];
+  total_sessions: number;
+  completed_sessions: number;
+  overall_conversion_pct: number | null;
+}
+
 export interface CustomEvents {
   range: RangeInfo;
   rows: { name: string; count: number; visitors: number }[];

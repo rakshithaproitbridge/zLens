@@ -10,12 +10,14 @@ from app.deps import DbSession, OwnedSite
 from app.schemas.stats import (
     BreakdownOut,
     CustomEventsOut,
+    FunnelOut,
     PagesOut,
     RangeOut,
     ScrollOut,
     SummaryOut,
     TimeseriesOut,
 )
+from app.services import funnel as funnel_service
 from app.services import stats
 from app.services.stats import BREAKDOWN_COLUMNS, Window
 
@@ -126,3 +128,21 @@ def get_custom_events(
     site: OwnedSite, w: Win, db: DbSession, limit: Annotated[int, Query(ge=1, le=100)] = 50
 ) -> dict:
     return {"range": _range(w), "rows": stats.custom_events(db, site.id, w, limit)}
+
+
+@router.get("/funnel", response_model=FunnelOut)
+def get_funnel(
+    site: OwnedSite,
+    w: Win,
+    db: DbSession,
+    steps: Annotated[
+        str | None,
+        Query(description="Comma-separated custom event names, in order. Default: add_to_cart,checkout_click"),
+    ] = None,
+) -> dict:
+    """Sessions that visited, then performed each event step in order, within the same session."""
+    try:
+        step_names = funnel_service.parse_steps(steps)
+    except ValueError as exc:
+        raise HTTPException(_422, str(exc))
+    return {"range": _range(w), **funnel_service.funnel(db, site.id, w, step_names)}

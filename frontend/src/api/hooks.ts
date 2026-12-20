@@ -6,6 +6,7 @@ import type {
   Breakdown,
   CustomEvents,
   Dimension,
+  Funnel,
   Pages,
   Scroll,
   Site,
@@ -172,3 +173,6 @@ export const useScroll = (siteId: string, range: DateRange) =>
 
 export const useCustomEvents = (siteId: string, range: DateRange) =>
   useQuery(statsQuery<CustomEvents>(siteId, "events", range));
+
+export const useFunnel = (siteId: string, range: DateRange, steps: string[]) =>
+  useQuery(statsQuery<Funnel>(siteId, "funnel", range, { steps: steps.join(",") }));

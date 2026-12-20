@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import { useBreakdown, useCustomEvents, usePages, useScroll } from "../api/hooks";
+import { useBreakdown, useCustomEvents, useFunnel, usePages, useScroll } from "../api/hooks";
 import type { BreakdownRow, Dimension } from "../api/types";
 import type { DateRange } from "../lib/dateRange";
 import { countryFlag, countryName, deviceLabel, formatDuration, formatNumber, formatPct, sourceLabel } from "../lib/format";
@@ -313,6 +313,69 @@ export function ScrollPanel({ siteId, range }: { siteId: string; range: DateRang
         ),
         "No scroll data in this period",
       )}
+    </Panel>
+  );
+}
+
+// ----------------------------------------------------------------------------- funnel
+
+const DEFAULT_FUNNEL_STEPS = ["add_to_cart", "checkout_click"];
+
+/**
+ * Sessions that visited the site, then did each event step IN ORDER within the same
+ * session. Bars are relative to the first step, so the shape shows where visitors drop off.
+ */
+export function FunnelPanel({ siteId, range }: { siteId: string; range: DateRange }) {
+  const q = useFunnel(siteId, range, DEFAULT_FUNNEL_STEPS);
+  return (
+    <Panel title="Conversion funnel" dimmed={q.isPlaceholderData}>
+      {render(
+        q,
+        (d) => d.total_sessions === 0,
+        (d) =>
+          d.steps[1].sessions === 0 ? (
+            <EmptyState title="Not enough event data for this funnel yet">
+              No session in this period recorded <code className="rounded bg-surface-2 px-1">{d.steps[1].label}</code>.
+              Tag the button with <code className="rounded bg-surface-2 px-1">data-zlens-event="{d.steps[1].label}"</code>.
+            </EmptyState>
+          ) : (
+            <>
+              <BarList
+                labelHeader="Step"
+                valueHeader="Sessions"
+                extraHeaders={["From previous", "Drop-off"]}
+                rows={d.steps.map((s, i) => ({
+                  key: s.name,
+                  label: (
+                    <span className="truncate">
+                      <span className="text-ink-2">{i + 1}.</span>{" "}
+                      {s.name === "visit" ? s.label : <span className="font-mono text-xs">{s.label}</span>}
+                    </span>
+                  ),
+                  title: s.label,
+                  value: s.sessions,
+                  display: formatNumber(s.sessions),
+                  extra: [
+                    i === 0 ? "—" : formatPct(s.conversion_from_previous_pct),
+                    i === 0 ? "—" : `${formatNumber(s.dropoff_sessions)} (${formatPct(s.dropoff_pct, 0)})`,
+                  ],
+                }))}
+              />
+              <p className="mt-3 text-sm text-ink-2">
+                Overall conversion{" "}
+                <span className="font-semibold text-ink">{formatPct(d.overall_conversion_pct)}</span>:{" "}
+                {formatNumber(d.completed_sessions)} of {formatNumber(d.total_sessions)} sessions reached{" "}
+                <code className="rounded bg-surface-2 px-1">{d.steps[d.steps.length - 1].label}</code>.
+              </p>
+            </>
+          ),
+        "No visits in this period",
+      )}
+      <p className="mt-3 text-xs text-ink-2">
+        Counts unique sessions that did each step in order, within the same visit.{" "}
+        <code className="rounded bg-surface-2 px-1">checkout_click</code> is a click on the checkout button, not a
+        completed purchase.
+      </p>
     </Panel>
   );
 }

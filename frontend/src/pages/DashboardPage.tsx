@@ -6,7 +6,15 @@ import { ApiError } from "../api/client";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { KpiCards, type ChartMetric } from "../components/KpiCards";
 import { Layout } from "../components/Layout";
-import { CountriesPanel, DevicesPanel, EventsPanel, PagesPanel, ScrollPanel, SourcesPanel } from "../components/Panels";
+import {
+  CountriesPanel,
+  DevicesPanel,
+  EventsPanel,
+  FunnelPanel,
+  PagesPanel,
+  ScrollPanel,
+  SourcesPanel,
+} from "../components/Panels";
 import { SiteSelector } from "../components/SiteSelector";
 import { Snippet } from "../components/Snippet";
 import { TrafficChart } from "../components/TrafficChart";
@@ -117,6 +125,9 @@ export function DashboardPage() {
               <DevicesPanel siteId={siteId} range={range} />
               <EventsPanel siteId={siteId} range={range} />
               <ScrollPanel siteId={siteId} range={range} />
+              <div className="lg:col-span-2">
+                <FunnelPanel siteId={siteId} range={range} />
+              </div>
             </div>
           </div>
         </>
